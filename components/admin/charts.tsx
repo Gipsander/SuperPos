@@ -3,7 +3,6 @@ import { cx } from '@/lib/format';
 export interface Dato { label: string; value: number }
 
 const W = 440; // ancho lógico de los gráficos verticales (≈ ancho real de su caja: las fuentes no se encogen)
-const WH = 880; // ancho lógico del gráfico horizontal (ocupa toda la fila)
 
 /** Gráfico de barras SVG (vertical u horizontal) con los colores de la marca. */
 export function BarChart({ data, format, ariaLabel, horizontal = false, className, gap = 14 }: {
@@ -11,26 +10,17 @@ export function BarChart({ data, format, ariaLabel, horizontal = false, classNam
 }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   if (horizontal) {
-    const row = 40, H = data.length * row + 8, left = 80, right = 110;
-    return (
-      <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${WH} ${H}`} className={cx('h-auto w-full', className)}>
-        {data.map((d, i) => {
-          const w = Math.max(2, ((WH - left - right) * d.value) / max);
-          const y = i * row + 6;
-          return (
-            <g key={d.label}>
-              <text x={0} y={y + 17} className="fill-ink text-[14px]">{d.label}</text>
-              <rect x={left} y={y} width={WH - left - right} height={24} rx={6} className="fill-soft" />
-              <rect x={left} y={y} width={w} height={24} rx={6} className="fill-brand" />
-              <text x={left + w + 8} y={y + 17} className="fill-strong text-[14px] font-bold">{format(d.value)}</text>
-            </g>
-          );
-        })}
-      </svg>
-    );
+    return <div role="img" aria-label={ariaLabel} className={cx('space-y-4',className)}>
+      {data.length===0&&<p className="text-muted">Sin ventas en el periodo.</p>}
+      {data.map(d=><div key={d.label}>
+        <div className="mb-1 flex flex-wrap justify-between gap-2 text-sm"><span>{d.label}</span><strong>{format(d.value)}</strong></div>
+        <div className="h-3 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-brand" style={{width:Math.max(0,d.value/max*100)+'%'}}/></div>
+      </div>)}
+    </div>;
   }
   const H = 220, top = 24, bottom = 28, left = 8;
-  const bw = (W - left * 2 - gap * (data.length - 1)) / data.length;
+  gap=data.length>12?2:gap;
+  const bw = (W - left * 2 - gap * (data.length - 1)) / Math.max(1,data.length);
   const ch = H - top - bottom;
   return (
     <svg role="img" aria-label={ariaLabel} viewBox={`0 0 ${W} ${H}`} className={cx('h-auto w-full', className)}>
@@ -44,7 +34,7 @@ export function BarChart({ data, format, ariaLabel, horizontal = false, classNam
           <g key={d.label}>
             <rect x={x} y={top + ch - h} width={bw} height={Math.max(h, 2)} rx={6} className={ultimo ? 'fill-brand-dark' : 'fill-brand'} />
             <text x={x + bw / 2} y={top + ch - h - 6} textAnchor="middle" className="fill-strong text-[12px] font-bold">{d.value ? format(d.value) : ''}</text>
-            <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="fill-muted text-[12px] capitalize">{d.label}</text>
+            <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="fill-muted text-[12px] capitalize">{data.length<=12||i%3===0?d.label:''}</text>
           </g>
         );
       })}
@@ -70,8 +60,8 @@ export function LineChart({ data, format, ariaLabel, className }: { data: Dato[]
       {pts.map(([x, y], i) => (
         <g key={data[i].label}>
           <circle cx={x} cy={y} r={4.5} className="fill-white stroke-brand-dark" strokeWidth={2.5} />
-          <text x={x} y={y - 10} textAnchor="middle" className="fill-strong text-[12px] font-bold">{format(data[i].value)}</text>
-          <text x={x} y={H - 8} textAnchor="middle" className="fill-muted text-[12px] capitalize">{data[i].label}</text>
+          <text x={x} y={y - 10} textAnchor="middle" className="fill-strong text-[12px] font-bold">{data.length<=12||data[i].value>0?format(data[i].value):''}</text>
+          <text x={x} y={H - 8} textAnchor="middle" className="fill-muted text-[12px] capitalize">{data.length<=12||i%3===0?data[i].label:''}</text>
         </g>
       ))}
     </svg>

@@ -1,4 +1,5 @@
 'use client';
+import {AsyncForm} from '@/components/ui/async-form';
 import { useState } from 'react';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import type { CuentaDemo, Rol, User } from '@/lib/types';
@@ -22,17 +23,17 @@ export function UsersPanel({ user, initialSedeId = '' }: { user: User; initialSe
   const rows = state.usuarios.filter((u) => (!role || u.role === role) && (!sedeId || u.sedeId === sedeId) &&
     `${u.name} ${u.username}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
-  function changeStatus() {
+  async function changeStatus() {
     if (!toggle) return;
-    const result = guardarUsuario(user, { ...toggle, password: '', activo: !toggle.activo }, toggle.username);
+    const result = await guardarUsuario(user, { ...toggle, password: '', activo: !toggle.activo }, toggle.username);
     if (!result.ok) { toast(result.error, 'error'); return; }
     toast(toggle.activo ? 'Usuario desactivado' : 'Usuario activado');
     setToggle(null);
   }
 
-  function remove() {
+  async function remove() {
     if (!borrar) return;
-    const result = eliminarUsuario(user, borrar.username);
+    const result = await eliminarUsuario(user, borrar.username);
     if (!result.ok) { toast(result.error, 'error'); return; }
     toast(`Usuario ${borrar.name} eliminado`);
     setBorrar(null);
@@ -86,25 +87,25 @@ function UserForm({ user, account, defaultSedeId, onClose }: { user: User; accou
   const [form, setForm] = useState<DatosUsuario>({ username: account?.username ?? '', name: account?.name ?? '', password: '', role: account?.role ?? 'cajero', sedeId: account?.sedeId ?? (state.sedes.find((s) => s.id === defaultSedeId && s.activa)?.id || ''), activo: account?.activo ?? true });
   const set = <K extends keyof DatosUsuario>(key: K, value: DatosUsuario[K]) => { setForm((f) => ({ ...f, [key]: value })); setError(''); };
   const own = account?.username === user.username;
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const result = guardarUsuario(user, form, account?.username);
+    const result = await guardarUsuario(user, form, account?.username);
     if (!result.ok) { setError(result.error); return; }
     toast(account ? 'Usuario actualizado' : 'Usuario creado. Ya puede iniciar sesión con su cuenta.');
     onClose();
   }
   return <Modal title={account ? 'Editar usuario' : 'Crear usuario'} onClose={onClose}>
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <AsyncForm onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Nombre completo">{(id) => <Input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} required maxLength={80} placeholder="Ej. Ana Pérez" />}</Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Usuario de acceso" hint={account ? 'El acceso se conserva para identificar la cuenta.' : 'Entre 3 y 30 caracteres, sin espacios.'}>{(id, hint) => <Input id={id} aria-describedby={hint} value={form.username} readOnly={!!account} onChange={(e) => set('username', e.target.value)} required maxLength={30} autoCapitalize="none" autoComplete="off" placeholder="Ej. ana.perez" />}</Field>
-        <Field label={account ? 'Nueva contraseña' : 'Contraseña'} hint={account ? 'Déjala vacía para conservar la actual.' : 'Mínimo 4 caracteres. Usa datos ficticios.'}>{(id, hint) => <Input id={id} aria-describedby={hint} type="password" value={form.password} onChange={(e) => set('password', e.target.value)} required={!account} autoComplete="new-password" />}</Field>
+        <Field label={account ? 'Nueva contraseña' : 'Contraseña'} hint={account ? 'Déjala vacía para conservar la actual.' : 'Entre 10 y 128 caracteres.'}>{(id, hint) => <Input id={id} aria-describedby={hint} type="password" value={form.password} onChange={(e) => set('password', e.target.value)} required={!account} minLength={form.password ? 10 : undefined} maxLength={128} autoComplete="new-password" />}</Field>
       </div>
       <Field label="Rol" hint={own ? 'Tu cuenta conserva el rol de administrador.' : ROLES[form.role].descripcion}>{(id, hint) => <Select id={id} aria-describedby={hint} disabled={own} value={form.role} onChange={(e) => set('role', e.target.value as Rol)}>{Object.entries(ROLES).map(([r, data]) => <option key={r} value={r}>{data.label}</option>)}</Select>}</Field>
       <Field label="Sede asignada" hint={form.role === 'admin' ? 'Una sede de adscripción; este rol supervisa todas las sedes.' : 'Solo podrá operar en esta sede.'}>{(id, hint) => <Select id={id} aria-describedby={hint} value={form.sedeId} onChange={(e) => set('sedeId', e.target.value)} required><option value="">Selecciona una sede</option>{state.sedes.filter((s) => s.activa || s.id === account?.sedeId).map((s) => <option key={s.id} value={s.id} disabled={!s.activa}>{s.nombre}{!s.activa ? ' (inactiva)' : ''}</option>)}</Select>}</Field>
       {!own && <Switch checked={form.activo} onChange={() => set('activo', !form.activo)} label="Usuario activo" text={form.activo ? 'Usuario activo' : 'Usuario inactivo'} />}
       <ErrorBox message={error} />
       <div className="flex flex-wrap justify-end gap-2"><Button onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">{account ? 'Guardar cambios' : 'Crear usuario'}</Button></div>
-    </form>
+    </AsyncForm>
   </Modal>;
 }

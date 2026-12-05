@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button, IconButton } from './button';
+import {useConnection} from '@/lib/store';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -11,9 +12,10 @@ export function Modal({ title, onClose, children, wide, printable }: {
   title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; printable?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const {busy}=useConnection();
   const titleId = useId();
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = ()=>{if(!busy)onClose();};
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -35,7 +37,7 @@ export function Modal({ title, onClose, children, wide, printable }: {
   return createPortal(
     <div
       className="fixed inset-0 z-[1000] grid animate-fade place-items-center bg-[rgb(20_40_60/0.52)] p-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}
     >
       <div
         ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
@@ -43,7 +45,7 @@ export function Modal({ title, onClose, children, wide, printable }: {
       >
         <header className="flex items-center justify-between gap-3 pt-3.5 pr-3.5 pl-[22px]">
           <h2 id={titleId} className="m-0 text-[19px] font-bold tracking-tight text-strong">{title}</h2>
-          <IconButton onClick={onClose} aria-label="Cerrar" className="print:hidden"><X aria-hidden="true" /></IconButton>
+          <IconButton onClick={()=>closeRef.current()} disabled={busy} aria-label="Cerrar" className="print:hidden"><X aria-hidden="true" /></IconButton>
         </header>
         <div className="px-[22px] pt-3 pb-[22px]">{children}</div>
       </div>

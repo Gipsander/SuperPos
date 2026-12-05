@@ -3,8 +3,8 @@ import './globals.css';
 import { asset } from '@/lib/format';
 
 export const metadata: Metadata = {
-  title: 'SuperPOS · Prototipo',
-  description: 'Prototipo de SuperPOS: punto de venta, inventario y administración.',
+  title: 'SuperPOS · Punto de venta',
+  description: 'SuperPOS: punto de venta, inventario y administración de sedes.',
   icons: { icon: asset('/logo.svg') },
 };
 export const viewport: Viewport = { themeColor: '#217fbc', width: 'device-width', initialScale: 1 };

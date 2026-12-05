@@ -10,7 +10,7 @@ export const bs = (usd: number, tasa: number) => `Bs. ${nbs.format(usd * tasa)}`
 export const dual = (usd: number, tasa: number) => `${money(usd)} · ${bs(usd, tasa)}`;
 export const num = (n: number) => nn.format(n);
 export const fechaHora = (iso: string) =>
-  new Date(iso).toLocaleString('es', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('es', { timeZone:'America/Caracas', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es', { weekday: 'short', day: '2-digit' });
 export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');

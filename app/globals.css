@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../components";
+@source "./";
 
 /* Tokens de SuperPOS (heredados de css/base.css y css/inventario.css). */
 @theme {

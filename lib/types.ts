@@ -8,6 +8,8 @@ export interface Sede {
   ciudad: string;
   direccion: string;
   activa: boolean;
+  ventasRegistradas?: number;
+  movimientosRegistrados?: number;
 }
 
 /** El producto no se duplica por sede: un único precio global. */

@@ -120,8 +120,8 @@ function IngresoFila({ sedeId, r, onDone }: { sedeId: string; r: FilaStock; onDo
   const [cant, setCant] = useState('');
   const [error, setError] = useState('');
   const kg = r.producto.unidadMedida === 'kg';
-  function guardar(): boolean {
-    const res = registrarEntrada(sedeId, r.productoCodigo, cant, 'Ingreso de mercancía');
+  async function guardar(): Promise<boolean> {
+    const res = await registrarEntrada(sedeId, r.productoCodigo, cant, 'Ingreso de mercancía');
     if (!res.ok) { setError(res.error); return false; }
     setCant(''); setError('');
     onDone(r.productoCodigo);

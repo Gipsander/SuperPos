@@ -356,6 +356,19 @@ export async function api(c, u, method, path, b, q) {
           "INSERT INTO existencia(sede_id,producto_codigo) SELECT id,$1 FROM sede",
           [codigo],
         );
+      // Alta/edición y disponibilidad forman una sola transacción.
+      if (b.sedes !== undefined) {
+        if (
+          !Array.isArray(b.sedes) ||
+          b.sedes.some((s) => typeof s !== "string")
+        )
+          fail("Sedes inválidas");
+        for (const sedeId of new Set(b.sedes)) await branch(c, u, sedeId);
+        await c.query(
+          "UPDATE existencia SET habilitado=(sede_id=ANY($2::text[])) WHERE producto_codigo=$1 AND sede_id IN (SELECT id FROM sede WHERE activa)",
+          [codigo, b.sedes],
+        );
+      }
       return result;
     }
   }
@@ -517,6 +530,16 @@ export async function api(c, u, method, path, b, q) {
       "SELECT tasa FROM tasa_dia WHERE fecha<=(now() AT TIME ZONE 'America/Caracas')::date ORDER BY fecha DESC LIMIT 1",
     );
     if (!rate) fail("El administrador debe registrar una tasa");
+    if (
+      (b.total_esperado !== undefined &&
+        number(b.total_esperado, 0, 999999999999.99) !== Number(total)) ||
+      (b.tasa_esperada !== undefined &&
+        number(b.tasa_esperada, 0.01, 10000000) !== Number(rate.tasa))
+    )
+      fail(
+        "El precio o la tasa cambió. Actualiza los datos y revisa el cobro.",
+        409,
+      );
     const vid = await id(c, "V-");
     const sale = await one(
       c,

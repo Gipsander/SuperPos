@@ -1,42 +1,77 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import type { User } from './types';
-import { getState, useStore } from './store';
-
-// Cuentas ficticias y públicas. Este acceso solo simula roles, no protege datos.
-
-// La sesión vive solo en memoria: recargar vuelve al acceso.
-let current: string | null = null;
+import { request, setToken, onExpired } from './http';
+import { clearStore, refreshStore, getState } from './store';
+let current: User | null = null;
+let message = '';
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-/** Quita el #hash de la URL para que ninguna sesión nueva herede la sección de la anterior. */
-const limpiarHash = () => {
-  if (typeof window !== 'undefined' && window.location?.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+const emit = () => listeners.forEach((f) => f());
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
 };
-
-export function login(username: string, password: string): User | null {
-  const state = getState();
-  const user = state.usuarios.find((u) => u.username === username.trim().toLowerCase());
-  const valid = user?.activo && user.password === password &&
-    (user.role === 'admin' || state.sedes.some((s) => s.id === user.sedeId && s.activa)) ? user : null;
-  current = valid?.username ?? null;
-  limpiarHash();
-  emit();
-  return valid;
-}
-
-export function logout(): void {
+function reset() {
   current = null;
-  limpiarHash();
+  clearStore();
+  if (typeof window !== 'undefined' && window.location?.hash)
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search,
+    );
   emit();
 }
-
-const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
-
-export function useUser(): User | null {
-  const username = useSyncExternalStore(subscribe, () => current, () => null);
-  const state = useStore();
-  const user = state.usuarios.find((u) => u.username === username);
-  return user?.activo && (user.role === 'admin' || state.sedes.some((s) => s.id === user.sedeId && s.activa)) ? user : null;
+onExpired(() => {
+  message = 'Tu sesión venció o fue revocada. Inicia sesión nuevamente.';
+  reset();
+});
+export async function login(username: string, password: string): Promise<void> {
+  setToken(null);
+  reset();
+  message = '';
+  const data = await request<{ token: string; user: { username: string } }>(
+    '/auth/login',
+    'POST',
+    { username, password },
+  );
+  setToken(data.token);
+  try {
+    await refreshStore();
+    current =
+      getState().usuarios.find((u) => u.username === data.user.username) ??
+      null;
+    if (!current) throw Error('No se pudo cargar el usuario.');
+    emit();
+  } catch (e) {
+    setToken(null);
+    reset();
+    throw e;
+  }
 }
+export async function logout(): Promise<void> {
+  try {
+    await request('/auth/logout', 'POST');
+    message = '';
+  } catch {
+    message =
+      'Sesión cerrada en este navegador. No se pudo confirmar la revocación en el servidor.';
+  } finally {
+    setToken(null);
+    reset();
+  }
+}
+export const useUser = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => null,
+  );
+export const useSessionMessage = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => message,
+    () => '',
+  );

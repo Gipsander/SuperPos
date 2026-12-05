@@ -1,9 +1,13 @@
 'use client';
+import {useHistory} from '@/lib/use-history';
+import type {CambioPrecio} from '@/lib/types';
+import {HistoryMore} from '@/components/ui/history-more';
+import {AsyncForm} from '@/components/ui/async-form';
 
 import { useEffect, useMemo, useState } from 'react';
 import { History, SearchX, Tag as TagIcon } from 'lucide-react';
 import type { User } from '@/lib/types';
-import { getHistorialPrecios, getProducto, setPrecioGlobal, useStore } from '@/lib/store';
+import { getProducto, setPrecioGlobal, useStore } from '@/lib/store';
 import { coincideCodigoBarras } from '@/lib/pos';
 import { cx, fechaHora, money, norm } from '@/lib/format';
 import { Dual } from '@/components/ui/money';
@@ -23,7 +27,8 @@ export function PricesPanel({ user }: { user: User }) {
   const [q, setQ] = useState('');
   const [editar, setEditar] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const hist = useMemo(() => getHistorialPrecios(state, 8), [state]);
+  const history=useHistory<CambioPrecio>('precios');
+  const hist=history.items;
   const list = useMemo(() => state.productos
     .filter((p) => !q || norm(p.nombre).includes(norm(q)) || norm(p.codigo).includes(norm(q)) || coincideCodigoBarras(p.codigoBarras, q))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [state.productos, q]);
@@ -89,6 +94,7 @@ export function PricesPanel({ user }: { user: User }) {
           )}
         </Box>
       </div>
+      <HistoryMore page={history}/>
       {editar && <PriceForm codigo={editar} user={user} onClose={() => setEditar(null)} onDone={setFlash} />}
     </section>
   );
@@ -102,9 +108,9 @@ function PriceForm({ codigo, user, onClose, onDone }: { codigo: string; user: Us
   const [error, setError] = useState('');
   if (!p) return null;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = setPrecioGlobal(codigo, valor, user.name);
+    const r = await setPrecioGlobal(codigo, valor, user.name);
     if (!r.ok) { setError(r.error); return; }
     onDone(codigo);
     onClose();
@@ -116,7 +122,7 @@ function PriceForm({ codigo, user, onClose, onDone }: { codigo: string; user: Us
         <strong className="text-strong">{p.nombre}</strong> · {p.codigo}<br />
         Precio actual: <strong>{money(p.precioGlobal)}</strong> por {p.unidadMedida}. El nuevo precio aplica a todas las sedes en las próximas ventas.
       </p>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
+      <AsyncForm onSubmit={submit} noValidate className="flex flex-col gap-3.5">
         <Field label="Nuevo precio (USD)">
           {(id) => <Input id={id} type="number" min={0} step={0.01} inputMode="decimal" required value={valor} aria-invalid={!!error}
             onFocus={(e) => e.currentTarget.select()} onChange={(e) => { setValor(e.target.value); setError(''); }} />}
@@ -126,7 +132,7 @@ function PriceForm({ codigo, user, onClose, onDone }: { codigo: string; user: Us
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary">Guardar precio</Button>
         </div>
-      </form>
+      </AsyncForm>
     </Modal>
   );
 }

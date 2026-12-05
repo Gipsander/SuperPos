@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { pool } from "../src/db.mjs";
 import { createApp } from "../src/server.mjs";
+import { week3 } from './week3-scenarios.mjs';
 if (
   !process.env.DATABASE_URL ||
   !new URL(process.env.DATABASE_URL).pathname.endsWith("/superpos_test")
@@ -501,6 +502,7 @@ test("Semana 2: integración HTTP y PostgreSQL", async (t) => {
       429,
     );
   });
+  await week3(t,call,pool,admin);
   await t.test("migración repetible y logout", async () => {
     execFileSync(
       process.execPath,

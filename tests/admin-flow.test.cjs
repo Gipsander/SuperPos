@@ -10,8 +10,8 @@ const compiled = fs.mkdtempSync(path.join(root, '.local', 'admin-tests-'));
 execFileSync(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'),
   '--ignoreConfig', '--outDir', compiled, '--module', 'node16', '--moduleResolution', 'node16',
   '--target', 'es2022', '--skipLibCheck', '--esModuleInterop',
-  'lib/store.ts', 'lib/auth.ts', 'lib/roles.ts', 'lib/types.ts'], { cwd: root, stdio: 'pipe' });
-const storePath = path.join(compiled, 'store.js');
+  'lib/prototype-store.ts', 'lib/prototype-auth.ts', 'lib/roles.ts', 'lib/types.ts'], { cwd: root, stdio: 'pipe' });
+const storePath = path.join(compiled, 'prototype-store.js');
 after(() => fs.rmSync(compiled, { recursive: true, force: true }));
 let saved = new Map();
 global.window = {};
@@ -20,7 +20,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   setItem: (key, value) => saved.set(key, value),
 } });
 const store = require(storePath);
-const auth = require(path.join(compiled, 'auth.js'));
+const auth = require(path.join(compiled, 'prototype-auth.js'));
 const { coincideCodigoBarras, esBusquedaPorTerminacion } = require(path.join(compiled, 'pos.js'));
 const admin = () => store.getState().usuarios.find((u) => u.username === 'rafael');
 const branch = { codigo: 'OESTE', nombre: 'Sede Oeste', estado: 'Lara', ciudad: 'Barquisimeto', direccion: 'Calle de prueba', activa: true };

@@ -1,9 +1,10 @@
 'use client';
+import {AsyncForm} from '@/components/ui/async-form';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, ScanBarcode, Search, TriangleAlert, UserRoundSearch, X } from 'lucide-react';
 import type { Cliente, FilaStock, MetodoPago, User, Venta } from '@/lib/types';
-import { getStock, registrarVenta, sedesDeUsuario, useStore } from '@/lib/store';
+import { getStock, registrarVenta, sedesDeUsuario, useStore, hasUnconfirmedSale } from '@/lib/store';
 import { cantidadValida, importeLinea, redondearCantidad } from '@/lib/pos';
 import { norm, num } from '@/lib/format';
 import { EmptyState } from '@/components/ui/layout';
@@ -19,6 +20,7 @@ import { CustomerPanel } from './customer-panel';
 import { PaymentModal } from './payment-modal';
 import { ProductCatalog } from './product-catalog';
 import { ReceiptModal } from './receipt-modal';
+import {SalesHistoryButton} from './sales-history';
 
 interface Item { codigo: string; cantidad: number }
 interface AlertaStock { codigo: string; nombre: string; unidad: string; stock: number; enVenta: number; restante: number }
@@ -222,11 +224,11 @@ export function PosTerminal({ user }: { user: User }) {
     }
   }
 
-  function confirmar(metodo: MetodoPago, recibido?: number): string | null {
+  async function confirmar(metodo: MetodoPago, recibido?: number): Promise<string | null> {
     if (confirmando.current) return 'El cobro ya se está procesando.';
-    if (!cliente || invalido || seleccionado) return 'Revisa el cliente y los productos antes de cobrar.';
+    if (!cliente || (!hasUnconfirmedSale() && (invalido || seleccionado))) return 'Revisa el cliente y los productos antes de cobrar.';
     confirmando.current = true;
-    const r = registrarVenta(sedeId!, cart, metodo, user.name, recibido, cliente.cedula);
+    const r = await registrarVenta(sedeId!, cart, metodo, user.name, recibido, cliente.cedula);
     if (!r.ok) {
       confirmando.current = false;
       return r.error;
@@ -250,6 +252,7 @@ export function PosTerminal({ user }: { user: User }) {
         <div>
           <h1 className="m-0 text-2xl font-bold text-strong">Punto de venta</h1>
           <p className="m-0 text-sm text-muted">Identifica al cliente, selecciona productos y cantidades, y cobra.</p>
+          <div className="mt-2"><SalesHistoryButton/></div>
         </div>
         {user.role === 'admin' ? (
           <SedeSelect sedes={sedes} value={sedeId} onChange={cambiarSede} />
@@ -319,7 +322,7 @@ export function PosTerminal({ user }: { user: User }) {
 
       <fieldset disabled={!cliente} className={`m-0 mb-4 min-w-0 rounded-xl border border-line bg-white p-4 ${cliente ? '' : 'opacity-60'}`}>
         <legend className="sr-only">Agregar productos a la venta</legend>
-        <form
+        <AsyncForm
           className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -492,7 +495,7 @@ export function PosTerminal({ user }: { user: User }) {
           >
             Código corto <Kbd>*1234</Kbd>
           </Button>
-        </form>
+        </AsyncForm>
 
         {seleccionado && <div className="mt-3 rounded-xl border border-brand bg-brand-soft p-4">
           <strong className="block text-lg">{seleccionado.producto.nombre}</strong>

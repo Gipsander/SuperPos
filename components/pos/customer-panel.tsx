@@ -1,5 +1,6 @@
 'use client';
-import { useMemo, useState } from 'react';
+import {AsyncForm} from '@/components/ui/async-form';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, UserRound, UsersRound } from 'lucide-react';
 import type { Cliente, User } from '@/lib/types';
 import { buscarCliente, getState, registrarCliente, useStore } from '@/lib/store';
@@ -22,7 +23,7 @@ function DocumentFields({ value, onChange, invalid }: {
     <Field label="Tipo">{(id) => <Select id={id} aria-label="Tipo de documento" value={value.prefijo} onChange={(e) => onChange({ ...value, prefijo: e.target.value as Prefijo })}>
       <option value="V">V-</option><option value="E">E- Extranjero</option><option value="J">J- RIF</option><option value="G">G- RIF</option>
     </Select>}</Field>
-    <Field label="Cédula o RIF">{(id) => <Input id={id} value={value.numero} placeholder="Número de documento" inputMode="numeric" autoComplete="off" aria-invalid={invalid} onChange={(e) => {
+    <Field label="Cédula o RIF">{(id) => <Input id={id} maxLength={126} value={value.numero} placeholder="Número de documento" inputMode="numeric" autoComplete="off" aria-invalid={invalid} onChange={(e) => {
       const numero = e.target.value;
       // Permite pegar el documento completo, además de escribir solo el número.
       onChange(/^[VEJG][\s.-]*\d/i.test(numero.trim()) ? separarDocumento(numero) : { ...value, numero });
@@ -45,7 +46,7 @@ export function CustomerPanel({ user, cliente, onChange }: { user: User; cliente
     if (found) onChange(found); else setNueva(key);
   }
   return <section className="mb-4 rounded-xl border border-line bg-white p-4" aria-label="Cliente de la venta">
-    <form onSubmit={consultar} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(280px,400px)_auto_minmax(0,1fr)]" noValidate>
+    <AsyncForm onSubmit={consultar} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(280px,400px)_auto_minmax(0,1fr)]" noValidate>
       <DocumentFields value={documento} invalid={!!error} onChange={(v) => { setDocumento(v); setError(''); onChange(null); }} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit"><Search aria-hidden="true" />Consultar</Button>
@@ -56,7 +57,7 @@ export function CustomerPanel({ user, cliente, onChange }: { user: User; cliente
         {cliente ? <div><strong className="block text-strong">{cliente.nombres} {cliente.apellidos}</strong><span className="text-xs text-muted">Cliente identificado · {cliente.telefono}</span></div>
           : <span className="text-sm text-muted">Consulta el documento para identificar al cliente.</span>}
       </div>
-    </form>
+    </AsyncForm>
     {error && <div className="mt-3"><ErrorBox message={error} /></div>}
     {directorio && <DirectorioClientes onClose={() => setDirectorio(false)} onPick={(c) => { onChange(c); setDocumento(separarDocumento(c.cedula)); setError(''); setDirectorio(false); }} />}
     {nueva && <RegisterCustomer user={user} cedula={nueva} onClose={() => setNueva('')} onSave={(c) => { onChange(c); setDocumento(separarDocumento(c.cedula)); setNueva(''); }} />}
@@ -73,9 +74,9 @@ function RegisterCustomer({ user, cedula, onClose, onSave }: { user: User; cedul
   const [error, setError] = useState('');
   const empresa = ['J', 'G'].includes(documento.prefijo);
   return <Modal title="Registrar cliente" onClose={onClose} wide>
-    <form className="flex flex-col gap-3" noValidate onSubmit={(e) => {
+    <AsyncForm className="flex flex-col gap-3" noValidate onSubmit={async (e) => {
       e.preventDefault();
-      const r = registrarCliente(user, { cedula: `${documento.prefijo}-${documento.numero}`, nombres, apellidos, telefono, direccion, telefonoConocido });
+      const r = await registrarCliente(user, { cedula: `${documento.prefijo}-${documento.numero}`, nombres, apellidos, telefono, direccion, telefonoConocido });
       if (!r.ok) { setError(r.error); return; }
       onSave(r.cliente);
     }}>
@@ -90,7 +91,7 @@ function RegisterCustomer({ user, cedula, onClose, onSave }: { user: User; cedul
       <Field label="Teléfono de un conocido (opcional)">{(id) => <Input id={id} type="tel" value={telefonoConocido} maxLength={22} autoComplete="off" placeholder="Número de contacto alternativo" onChange={(e) => { setTelefonoConocido(e.target.value); setError(''); }} />}</Field>
       <ErrorBox message={error} />
       <div className="flex flex-wrap justify-end gap-2"><Button onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">Guardar y usar cliente</Button></div>
-    </form>
+    </AsyncForm>
   </Modal>;
 }
 
@@ -99,6 +100,8 @@ function RegisterCustomer({ user, cedula, onClose, onSave }: { user: User; cedul
 function DirectorioClientes({ onClose, onPick }: { onClose: () => void; onPick: (c: Cliente) => void }) {
   const state = useStore();
   const [q, setQ] = useState('');
+  const [visible,setVisible]=useState(50);
+  useEffect(()=>setVisible(50),[q]);
   const rows = useMemo(() => {
     const t = norm(q.trim());
     const compacto = t.replace(/[.\s-]/g, '');
@@ -109,10 +112,11 @@ function DirectorioClientes({ onClose, onPick }: { onClose: () => void; onPick: 
   return <Modal wide title="Directorio de clientes" onClose={onClose}>
     <SearchBox label="Buscar cliente" value={q} onChange={setQ} placeholder="Buscar por cédula, RIF o nombre" />
     {rows.length === 0 ? <EmptyState title="Sin coincidencias">Revisa la cédula o el nombre, o regístralo consultando su documento.</EmptyState> :
-      <ul className="m-0 mt-3 max-h-[50dvh] list-none overflow-auto p-0">{rows.map((c) => <li key={c.cedula} className="flex flex-wrap items-center gap-3 border-b border-line py-3">
+      <ul className="m-0 mt-3 max-h-[50dvh] list-none overflow-auto p-0">{rows.slice(0,visible).map((c) => <li key={c.cedula} className="flex flex-wrap items-center gap-3 border-b border-line py-3">
         <div className="min-w-[160px] flex-1"><strong className="block text-strong">{c.nombres} {c.apellidos}</strong><span className="text-xs text-muted">{c.cedula} · {c.telefono}</span>{c.direccion && <span className="block text-xs text-muted">{c.direccion}</span>}</div>
         <Button small variant="primary" onClick={() => onPick(c)} aria-label={`Seleccionar a ${c.nombres} ${c.apellidos}`.trim()}>Seleccionar</Button>
       </li>)}</ul>}
-    <p role="status" className="mt-2 mb-0 text-[13px] text-muted">{rows.length} de {state.clientes.length} clientes</p>
+    <p role="status" className="mt-2 mb-0 text-[13px] text-muted">{Math.min(visible,rows.length)} visibles · {rows.length} coincidencias de {state.clientes.length} clientes</p>
+    {visible<rows.length&&<Button onClick={()=>setVisible(n=>n+50)}>Cargar más clientes</Button>}
   </Modal>;
 }

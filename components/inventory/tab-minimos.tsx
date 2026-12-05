@@ -48,9 +48,9 @@ function MinRow({ row, sedeId }: { row: FilaStock; sedeId: string }) {
   const [valor, setValor] = useState(String(row.stockMinimo));
   useEffect(() => setValor(String(row.stockMinimo)), [row.stockMinimo]);
 
-  function commit() {
+  async function commit() {
     if (valor === String(row.stockMinimo)) return;
-    const r = setStockMinimo(sedeId, row.productoCodigo, valor);
+    const r = await setStockMinimo(sedeId, row.productoCodigo, valor);
     if (r.ok) toast(`Mínimo de ${row.producto.nombre}: ${num(Number(valor))}`);
     else { setValor(String(row.stockMinimo)); toast(r.error, 'error'); }
   }

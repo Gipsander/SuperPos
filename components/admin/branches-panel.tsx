@@ -1,4 +1,5 @@
 'use client';
+import {AsyncForm} from '@/components/ui/async-form';
 import { useState } from 'react';
 import { ArrowUpRight, Boxes, MapPin, Pencil, Plus, Store, Trash2, Users } from 'lucide-react';
 import type { Sede, User } from '@/lib/types';
@@ -21,12 +22,12 @@ export function BranchesPanel({ user, onNavigate }: { user: User; onNavigate: (p
   const [editing, setEditing] = useState<Sede | 'new' | null>(null);
   const [borrar, setBorrar] = useState<Sede | null>(null);
   const toast = useToast();
-  function alternar(s: Sede) {
-    const r = setSedeActiva(user, s.id, !s.activa);
+  async function alternar(s: Sede) {
+    const r = await setSedeActiva(user, s.id, !s.activa);
     toast(r.ok ? `${s.nombre} ${s.activa ? 'desactivada' : 'activada'}` : r.error, r.ok ? 'ok' : 'error');
   }
-  function confirmarBorrado(s: Sede) {
-    const r = eliminarSede(user, s.id);
+  async function confirmarBorrado(s: Sede) {
+    const r = await eliminarSede(user, s.id);
     toast(r.ok ? `${s.nombre} eliminada` : r.error, r.ok ? 'ok' : 'error');
     if (r.ok && selected === s.id) setSelected('');
     setBorrar(null);
@@ -43,7 +44,7 @@ export function BranchesPanel({ user, onNavigate }: { user: User; onNavigate: (p
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <StatCard label="Usuarios asignados" value={team.length} icon={Users} />
         <StatCard label="Productos activos habilitados" value={stock.length} icon={Boxes} tone="brand" />
-        <StatCard label="Ventas registradas" value={state.ventas.filter((v) => v.sedeId === sede.id).length} />
+        <StatCard label="Ventas registradas" value={sede.ventasRegistradas??0} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Box title="Equipo de la sede" icon={Users}>
@@ -75,7 +76,7 @@ export function BranchesPanel({ user, onNavigate }: { user: User; onNavigate: (p
       return motivo
         ? <ConfirmModal title="No se puede eliminar" message={`${borrar.nombre}: ${motivo} Para proteger el historial y los reportes, ${borrar.activa ? 'desactívala en lugar de eliminarla.' : 'mantenla desactivada.'}`}
             confirmText={borrar.activa ? 'Desactivar sede' : 'Entendido'} onCancel={() => setBorrar(null)}
-            onConfirm={() => { if (borrar.activa) alternar(borrar); setBorrar(null); }} />
+            onConfirm={async () => { if (borrar.activa) await alternar(borrar); setBorrar(null); }} />
         : <ConfirmModal danger title="Eliminar sede" message={`¿Eliminar ${borrar.nombre}? No tiene ventas, movimientos, stock ni usuarios, así que se borra por completo. Esta acción no se puede deshacer.`}
             confirmText="Eliminar sede" onCancel={() => setBorrar(null)} onConfirm={() => confirmarBorrado(borrar)} />;
     })()}
@@ -89,15 +90,15 @@ function SedeForm({ user, sede, onClose, onSaved }: { user: User; sede?: Sede; o
   const [error, setError] = useState('');
   const [form, setForm] = useState<DatosSede>({ codigo: sede?.codigo ?? '', nombre: sede?.nombre ?? '', estado: sede?.estado ?? '', ciudad: sede?.ciudad ?? '', direccion: sede?.direccion ?? '', activa: sede?.activa ?? true });
   const set = <K extends keyof DatosSede>(key: K, value: DatosSede[K]) => { setForm((f) => ({ ...f, [key]: value })); setError(''); };
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const result = guardarSede(user, form, sede?.id);
+    const result = await guardarSede(user, form, sede?.id);
     if (!result.ok) { setError(result.error); return; }
     toast(sede ? 'Sede actualizada' : 'Sede creada. Ahora puedes asignar usuarios y habilitar productos.');
     onSaved(result.id);
   }
   return <Modal title={sede ? 'Editar sede' : 'Crear sede'} onClose={onClose}>
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <AsyncForm onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-[150px_minmax(0,1fr)]">
         <Field label="Código" hint="Único, sin espacios.">{(id, hint) => <Input id={id} aria-describedby={hint} value={form.codigo} onChange={(e) => set('codigo', e.target.value)} required maxLength={16} placeholder="Ej. OESTE" />}</Field>
         <Field label="Nombre de la sede">{(id) => <Input id={id} value={form.nombre} onChange={(e) => set('nombre', e.target.value)} required maxLength={80} placeholder="Ej. Sede Oeste" />}</Field>
@@ -112,6 +113,6 @@ function SedeForm({ user, sede, onClose, onSaved }: { user: User; sede?: Sede; o
       {!sede && <p className="m-0 text-sm text-muted">La nueva sede empezará sin productos habilitados ni existencias. Podrás configurarlos desde su panel.</p>}
       <ErrorBox message={error} />
       <div className="flex flex-wrap justify-end gap-2"><Button onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">{sede ? 'Guardar cambios' : 'Crear sede'}</Button></div>
-    </form>
+    </AsyncForm>
   </Modal>;
 }

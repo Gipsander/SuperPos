@@ -9,6 +9,10 @@ export async function tx(fn, serialize = true) {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
+    if (!serialize)
+      await c.query(
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY",
+      );
     await c.query("SET LOCAL TIME ZONE 'America/Caracas'");
     if (serialize) await c.query("SELECT pg_advisory_xact_lock(824271)");
     const result = await fn(c);

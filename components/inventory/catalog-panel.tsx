@@ -1,4 +1,5 @@
 'use client';
+import {AsyncForm} from '@/components/ui/async-form';
 
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, SearchX } from 'lucide-react';
@@ -48,14 +49,14 @@ export function CatalogPanel({ user, embedded, initialSedeId = '' }: { user: Use
     if (!habilitar && ex?.habilitado && ex.cantidad > 0) { setQuitar({ sedeId, codigo }); return; }
     aplicarSede(sedeId, codigo, habilitar);
   }
-  function aplicarSede(sedeId: string, codigo: string, habilitar: boolean) {
-    const result = habilitarEnSede(sedeId, codigo, habilitar);
+  async function aplicarSede(sedeId: string, codigo: string, habilitar: boolean) {
+    const result = await habilitarEnSede(sedeId, codigo, habilitar);
     if (!result.ok) { toast(result.error, 'error'); return; }
     toast(`${getProducto(state, codigo)?.nombre} ${habilitar ? 'habilitado en' : 'quitado de'} ${getSede(state, sedeId)?.nombre}`);
   }
 
-  function aplicarTodos(sedeId: string, codigos: string[], habilitar: boolean) {
-    const result = habilitarProductosEnSede(user, sedeId, codigos, habilitar);
+  async function aplicarTodos(sedeId: string, codigos: string[], habilitar: boolean) {
+    const result = await habilitarProductosEnSede(user, sedeId, codigos, habilitar);
     if (!result.ok) { toast(result.error, 'error'); return; }
     toast(`${codigos.length} productos ${habilitar ? 'habilitados en' : 'quitados de'} ${getSede(state, sedeId)?.nombre}`);
   }
@@ -121,7 +122,7 @@ export function CatalogPanel({ user, embedded, initialSedeId = '' }: { user: Use
                 <td className={tdCls}>
                   {isAdmin
                     ? <Switch checked={p.activo} label={`Producto activo: ${p.nombre}`} text={p.activo ? 'Activo' : 'Inactivo'}
-                        onChange={() => { setActivo(p.codigo, !p.activo); toast(`${p.nombre}: ${p.activo ? 'desactivado' : 'activado'}`); }} />
+                        onChange={async () => { const r=await setActivo(p.codigo, !p.activo); if(!r.ok){toast(r.error,'error');return;} toast(`${p.nombre}: ${p.activo ? 'desactivado' : 'activado'}`); }} />
                     : <Tag tone={p.activo ? 'in' : 'off'}>{p.activo ? 'Activo' : 'Inactivo'}</Tag>}
                 </td>
                 {isAdmin && (
@@ -178,10 +179,10 @@ export function CatalogPanel({ user, embedded, initialSedeId = '' }: { user: Use
       {form && <ProductForm codigo={form.codigo} onClose={() => setForm(null)} />}
       {quitarTodos && <ConfirmModal title="Quitar productos de la sede" danger confirmText="Quitar productos"
         message={`Se quitarán ${quitarTodos.codigos.length} productos filtrados de ${getSede(state, quitarTodos.sedeId)?.nombre}. Algunos tienen existencias: dejarán de mostrarse en esa sede, pero su stock se conservará para cuando los habilites de nuevo.`}
-        onCancel={() => setQuitarTodos(null)} onConfirm={() => { aplicarTodos(quitarTodos.sedeId, quitarTodos.codigos, false); setQuitarTodos(null); }} />}
+        onCancel={() => setQuitarTodos(null)} onConfirm={async () => { await aplicarTodos(quitarTodos.sedeId, quitarTodos.codigos, false); setQuitarTodos(null); }} />}
       {quitar && (
         <ConfirmModal title="Quitar de la sede" danger confirmText="Quitar" onCancel={() => setQuitar(null)}
-          onConfirm={() => { aplicarSede(quitar.sedeId, quitar.codigo, false); setQuitar(null); }}
+          onConfirm={async () => { await aplicarSede(quitar.sedeId, quitar.codigo, false); setQuitar(null); }}
           message={`${getProducto(state, quitar.codigo)?.nombre} tiene ${getExistencia(state, quitar.sedeId, quitar.codigo)?.cantidad} unidades en ${getSede(state, quitar.sedeId)?.nombre}. Si lo quitas, dejará de mostrarse en su inventario (el stock se conserva por si lo habilitas de nuevo).`} />
       )}
     </section>
@@ -206,18 +207,17 @@ export function ProductForm({ codigo, onClose, sedeInicial }: { codigo: string |
   const [error, setError] = useState('');
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setF((s) => ({ ...s, [k]: v })); setError(''); };
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (editando) {
-      const r = actualizarProducto(editando.codigo, { codigoBarras: f.codigoBarras, nombre: f.nombre, categoria: f.categoria, unidadMedida: f.unidadMedida, activo: f.activo });
+      const r = await actualizarProducto(editando.codigo, { codigoBarras: f.codigoBarras, nombre: f.nombre, categoria: f.categoria, unidadMedida: f.unidadMedida, activo: f.activo, sedes: sedesSel });
       if (!r.ok) { setError(r.error); return; }
-      const antes = sedesHabilitadas(state, editando.codigo);
-      activas.forEach((s) => { if (antes.includes(s.id) !== sedesSel.includes(s.id)) habilitarEnSede(s.id, editando.codigo, sedesSel.includes(s.id)); });
+
       toast(`Cambios guardados en ${f.nombre.trim()}`);
     } else {
-      const r = crearProducto({ codigoBarras: f.codigoBarras, nombre: f.nombre, categoria: f.categoria, unidadMedida: f.unidadMedida, precioGlobal: f.precio, activo: f.activo });
+      const r = await crearProducto({ codigoBarras: f.codigoBarras, nombre: f.nombre, categoria: f.categoria, unidadMedida: f.unidadMedida, precioGlobal: f.precio, activo: f.activo, sedes: sedesSel });
       if (!r.ok) { setError(r.error); return; }
-      sedesSel.forEach((id) => habilitarEnSede(id, r.codigo, true));
+
       toast(`Producto ${r.codigo} registrado`);
     }
     onClose();
@@ -225,7 +225,7 @@ export function ProductForm({ codigo, onClose, sedeInicial }: { codigo: string |
 
   return (
     <Modal title={editando ? 'Editar producto' : 'Nuevo producto'} onClose={onClose}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
+      <AsyncForm onSubmit={submit} noValidate className="flex flex-col gap-3.5">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Código de barras" hint="Opcional. Exactamente 8 dígitos numéricos; debe ser único.">
             {(id, desc) => (
@@ -252,11 +252,11 @@ export function ProductForm({ codigo, onClose, sedeInicial }: { codigo: string |
           </Field>
           <Field label="Código">{(id) => <Input id={id} title="Se genera automáticamente según la categoría" value={codigoMostrado} readOnly tabIndex={-1} className="cursor-not-allowed bg-soft text-muted" />}</Field>
           <Field label="Unidad de medida">
-            {(id) => <Select id={id} value={f.unidadMedida} onChange={(e) => set('unidadMedida', e.target.value)}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</Select>}
+            {(id) => <Select id={id} disabled={!!editando} value={f.unidadMedida} onChange={(e) => set('unidadMedida', e.target.value)}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</Select>}
           </Field>
           {!editando && <Field label="Precio global (USD)" hint={Number(f.precio) > 0 ? `Equivale a ${bs(Number(f.precio), tasaHoy(state))} (tasa ${tasaHoy(state).toLocaleString('es-VE', { minimumFractionDigits: 2 })})` : undefined}>{(id, desc) => <Input id={id} aria-describedby={desc} type="number" min={0} step={0.01} inputMode="decimal" placeholder="0.00" value={f.precio} onChange={(e) => set('precio', e.target.value)} />}</Field>}
         </div>
-        {editando && <p className="m-0 text-[13px] text-muted">El precio global se modifica desde la sección Precios.</p>}
+        {editando && <p className="m-0 text-[13px] text-muted">El precio global se modifica desde Precios. La unidad de medida no se cambia después del alta.</p>}
         <fieldset className="rounded-[10px] border border-line px-3.5 py-3">
           <legend className="px-1 font-semibold text-strong">Habilitar en sedes</legend>
           <label className="flex min-h-9 cursor-pointer items-center gap-2.5 border-b border-line pb-1 font-semibold text-strong">
@@ -281,7 +281,7 @@ export function ProductForm({ codigo, onClose, sedeInicial }: { codigo: string |
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary">{editando ? 'Guardar cambios' : 'Registrar producto'}</Button>
         </div>
-      </form>
+      </AsyncForm>
     </Modal>
   );
 }

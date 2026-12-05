@@ -1,6 +1,8 @@
 'use client';
-import { useMemo } from 'react';
-import { getMovimientos, getProducto, useStore } from '@/lib/store';
+import {useHistory} from '@/lib/use-history';
+import type {MovimientoInventario} from '@/lib/types';
+import {HistoryMore} from '@/components/ui/history-more';
+import { getProducto, useStore } from '@/lib/store';
 import { cx, fechaHora, num } from '@/lib/format';
 import { Tag } from '@/components/ui/badge';
 import { Box, EmptyState, Sub, TableWrap, numCls, tdCls, thCls } from '@/components/ui/layout';
@@ -8,7 +10,8 @@ import { Box, EmptyState, Sub, TableWrap, numCls, tdCls, thCls } from '@/compone
 /** Historial de entradas y salidas. El ingreso de mercancía se hace directo en «Stock e ingreso». */
 export function TabMovimientos({ sedeId }: { sedeId: string }) {
   const state = useStore();
-  const movs = useMemo(() => getMovimientos(state, { sedeId, limit: 30 }), [state, sedeId]);
+  const page=useHistory<MovimientoInventario>('movimientos',sedeId);
+  const movs=page.items;
   return (
     <div>
       <Box title="Movimientos de inventario">
@@ -31,7 +34,7 @@ export function TabMovimientos({ sedeId }: { sedeId: string }) {
               </tr>
             ))}
           </tbody>
-        </TableWrap>
+        </TableWrap><HistoryMore page={page}/>
       </Box>
     </div>
   );

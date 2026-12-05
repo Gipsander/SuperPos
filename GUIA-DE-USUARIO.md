@@ -1,3 +1,5 @@
+> **Nota de versión (semana 3):** este documento describe el prototipo. El acceso, la persistencia y la ejecución actuales están en [Instalación](docs/semana-3/INSTALACION.md) y [Reglas de integración](docs/semana-3/REGLAS.md). Las reglas funcionales siguen siendo referencia, salvo las enmiendas allí documentadas.
+
 # Guía de usuario de SuperPOS
 
 **Aprende a organizar tus productos, controlar existencias y atender una venta.**

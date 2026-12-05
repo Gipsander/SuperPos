@@ -4,6 +4,7 @@ import {
   ArrowLeft, BarChart3, Box, Boxes, ContactRound, LayoutGrid, LogOut, Store, Tag, Users, type LucideIcon,
 } from 'lucide-react';
 import { logout, useUser } from '@/lib/auth';
+import {ConnectionStatus} from '@/components/connection-status';
 import type { User } from '@/lib/types';
 import { asset, cx } from '@/lib/format';
 import { CajeroAvatar } from '@/components/ui/icons';
@@ -87,7 +88,7 @@ function AdminShell({ user }: { user: User }) {
             );
           })}
         </nav>
-        <div className="mt-auto hidden pt-6 md:block"><span className="rounded-full border border-line bg-soft px-2.5 py-1.5 text-[11px] font-semibold text-muted">Modo demostración</span></div>
+        <div className="mt-auto hidden pt-6 md:block"><span className="rounded-full border border-line bg-soft px-2.5 py-1.5 text-[11px] font-semibold text-muted">Sistema integrado</span></div>
       </aside>
       <div className="min-w-0">
         <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3 md:px-8">
@@ -138,6 +139,7 @@ export function App() {
   useEffect(() => { if (!user) document.title = 'SuperPOS · Iniciar sesión'; }, [user]);
   return (
     <ToastProvider>
+      {user&&<ConnectionStatus/>}
       {!user ? <LoginScreen /> : user.role === 'admin' ? <AdminShell key={user.username} user={user} /> : <RoleShell key={user.username} user={user} />}
     </ToastProvider>
   );

@@ -29,3 +29,18 @@ jobs:
         working-directory: backend
       - run: npm test
         working-directory: backend
+      - run: npm ci
+      - run: npm run build
+      - name: Install browser test tools
+        run: npm install --prefix .local/browser-tools --no-save --package-lock=false playwright@1.62.1
+      - run: node .local/browser-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Test integrated interface against isolated PostgreSQL
+        run: node tools/prepare-browser-db.mjs
+        env:
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/.local/browser-tools/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semana-3-navegador
+          path: test-results/week3
+          if-no-files-found: ignore

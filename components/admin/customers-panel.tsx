@@ -1,5 +1,6 @@
 'use client';
-import { useMemo, useState } from 'react';
+import {AsyncForm} from '@/components/ui/async-form';
+import { useEffect, useMemo, useState } from 'react';
 import { ContactRound, Pencil, SearchX } from 'lucide-react';
 import type { Cliente, User } from '@/lib/types';
 import { actualizarCliente, useStore } from '@/lib/store';
@@ -18,6 +19,8 @@ export function CustomersPanel({ user }: { user: User }) {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [tipo, setTipo] = useState('');
+  const [visible,setVisible]=useState(50);
+  useEffect(()=>setVisible(50),[query,tipo]);
   const [editing, setEditing] = useState<Cliente | null>(null);
   const empresas = state.clientes.filter(esEmpresa).length;
   const rows = useMemo(() => {
@@ -49,7 +52,7 @@ export function CustomersPanel({ user }: { user: User }) {
     </div>
     {rows.length ? <TableWrap caption="Clientes registrados y datos de contacto" minWidth={780}>
       <thead><tr>{['Cliente', 'Contacto', 'Dirección', 'Acciones'].map((h) => <th scope="col" key={h} className={thCls}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map((c) => <tr key={c.cedula} className="group">
+      <tbody>{rows.slice(0,visible).map((c) => <tr key={c.cedula} className="group">
         <td className={tdCls}><strong className="text-strong">{c.nombres} {c.apellidos}</strong><Sub>{c.cedula}</Sub></td>
         <td className={tdCls}>{c.telefono}{c.telefonoConocido && <Sub>Alternativo: {c.telefonoConocido}</Sub>}</td>
         <td className={`${tdCls} max-w-[320px] whitespace-normal break-words`}>{c.direccion || <span className="text-muted">Sin dirección registrada</span>}</td>
@@ -58,9 +61,10 @@ export function CustomersPanel({ user }: { user: User }) {
     </TableWrap> : <EmptyState title={state.clientes.length ? 'No hay clientes con estos filtros' : 'Todavía no hay clientes registrados'} icon={SearchX}>
       {state.clientes.length ? <Button onClick={() => { setQuery(''); setTipo(''); }}>Limpiar filtros</Button> : 'Los clientes registrados desde caja aparecerán aquí.'}
     </EmptyState>}
-    <p role="status" className="mt-3 text-sm text-muted">{rows.length} de {state.clientes.length} clientes</p>
-    {editing && <EditCustomer key={editing.cedula} cliente={editing} onClose={() => setEditing(null)} onSave={(input) => {
-      const result = actualizarCliente(user, editing.cedula, input);
+    <p role="status" className="mt-3 text-sm text-muted">{Math.min(visible,rows.length)} visibles · {rows.length} coincidencias de {state.clientes.length} clientes</p>
+    {visible<rows.length&&<Button onClick={()=>setVisible(n=>n+50)}>Cargar más clientes</Button>}
+    {editing && <EditCustomer key={editing.cedula} cliente={editing} onClose={() => setEditing(null)} onSave={async (input) => {
+      const result = await actualizarCliente(user, editing.cedula, input);
       if (!result.ok) return result.error;
       setEditing(null);
       toast('Cliente actualizado. Sus datos corregidos estarán disponibles en caja.');
@@ -69,7 +73,7 @@ export function CustomersPanel({ user }: { user: User }) {
   </section>;
 }
 
-function EditCustomer({ cliente, onClose, onSave }: { cliente: Cliente; onClose: () => void; onSave: (input: Cliente) => string | null }) {
+function EditCustomer({ cliente, onClose, onSave }: { cliente: Cliente; onClose: () => void; onSave: (input: Cliente) => Promise<string | null> }) {
   const [form, setForm] = useState<Cliente>({ ...cliente, direccion: cliente.direccion ?? '', telefonoConocido: cliente.telefonoConocido ?? '' });
   const [error, setError] = useState('');
   const empresa = esEmpresa(form);
@@ -77,9 +81,9 @@ function EditCustomer({ cliente, onClose, onSave }: { cliente: Cliente; onClose:
   const cambiaDocumento = normalizarCedula(form.cedula) !== cliente.cedula;
 
   return <Modal title="Editar cliente" onClose={onClose} wide>
-    <form className="flex flex-col gap-3.5" noValidate onSubmit={(e) => { e.preventDefault(); setError(onSave(form) ?? ''); }}>
+    <AsyncForm className="flex flex-col gap-3.5" noValidate onSubmit={async (e) => { e.preventDefault(); setError((await onSave(form)) ?? ''); }}>
       <p className="m-0 text-sm text-muted">Corrige los datos del cliente. Los recibos de ventas anteriores conservarán la información con la que se emitieron.</p>
-      <Field label="Cédula o RIF" hint="Incluye el tipo V-, E-, J- o G-. Ejemplo: V-91000001.">{(id, desc) => <Input id={id} aria-describedby={desc} value={form.cedula} autoComplete="off" spellCheck={false} required onChange={(e) => set('cedula', e.target.value)} />}</Field>
+      <Field label="Cédula o RIF" hint="Incluye el tipo V-, E-, J- o G-. Ejemplo: V-91000001.">{(id, desc) => <Input id={id} maxLength={128} aria-describedby={desc} value={form.cedula} autoComplete="off" spellCheck={false} required onChange={(e) => set('cedula', e.target.value)} />}</Field>
       {cambiaDocumento && <p className="m-0 rounded-lg bg-soft px-3 py-2 text-sm text-muted">Documento actual: <strong>{cliente.cedula}</strong>. Después de guardar, consulta al cliente en caja con su documento corregido.</p>}
       <div className={empresa ? '' : 'grid gap-3 sm:grid-cols-2'}>
         <Field label={empresa ? 'Razón social' : 'Nombres'}>{(id) => <Input id={id} value={form.nombres} required maxLength={120} autoComplete={empresa ? 'organization' : 'given-name'} onChange={(e) => set('nombres', e.target.value)} />}</Field>
@@ -90,6 +94,6 @@ function EditCustomer({ cliente, onClose, onSave }: { cliente: Cliente; onClose:
       <Field label="Teléfono de un conocido (opcional)">{(id) => <Input id={id} type="tel" value={form.telefonoConocido} maxLength={22} autoComplete="off" onChange={(e) => set('telefonoConocido', e.target.value)} />}</Field>
       <ErrorBox message={error} />
       <div className="flex flex-wrap justify-end gap-2"><Button onClick={onClose}>Cancelar</Button><Button type="submit" variant="primary">Guardar cambios</Button></div>
-    </form>
+    </AsyncForm>
   </Modal>;
 }
