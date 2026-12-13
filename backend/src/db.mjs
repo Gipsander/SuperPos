@@ -1,10 +1,18 @@
 import pg from "pg";
+
+const isLocal =
+  !process.env.DATABASE_URL ||
+  process.env.DATABASE_URL.includes("127.0.0.1") ||
+  process.env.DATABASE_URL.includes("localhost");
+
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
   connectionTimeoutMillis: 5000,
   statement_timeout: 15000,
+  ssl: isLocal ? false : { rejectUnauthorized: false },
 });
+
 export async function tx(fn, serialize = true) {
   const c = await pool.connect();
   try {
