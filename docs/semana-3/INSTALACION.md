@@ -45,7 +45,7 @@ No incluir secretos en variables `NEXT_PUBLIC_*`, archivos versionados, capturas
 
 ## Publicación preparada: Render + Neon
 
-Estado: **no ejecutada**. Se necesita la decisión del grupo y acceso a sus cuentas. La plantilla `render.yaml` configura un único servicio gratuito y no crea ninguna base de pago.
+Estado (14 de diciembre de 2026): **publicada** en https://superpos-5oxh.onrender.com con base PostgreSQL en Neon. `/health` responde `{"ok":true,"database":true}`. Pendiente: el servicio usa todavía la conexión del propietario (`neondb_owner`); falta crear el rol de aplicación del paso 3 y completar las comprobaciones del paso 6. La plantilla `render.yaml` configura un único servicio gratuito y no crea ninguna base de pago.
 
 1. Crear un proyecto PostgreSQL en Neon Free y obtener la conexión desde su panel privado. Conservar los parámetros TLS suministrados por el proveedor; no desactivar la verificación de certificados.
 2. Preparar un archivo privado de entorno para esa base, separado de `backend/.env`. Ejecutar migraciones contra la conexión del propietario y cargar ejemplos solo una vez en esa base vacía. Se puede usar `node --env-file=RUTA_PRIVADA backend/scripts/migrate.mjs` y el equivalente para `seed.mjs`, con SEED_PASSWORD en el mismo archivo privado.
@@ -53,6 +53,16 @@ Estado: **no ejecutada**. Se necesita la decisión del grupo y acceso a sus cuen
 4. En Render conectar el repositorio y la rama que contenga esta entrega. Usar un servicio Node Free, compilación `npm ci --include=dev && npm ci --prefix backend --omit=dev && npm run build`, inicio `npm start`, comprobación `/health`, HOST `0.0.0.0` y DATABASE_URL del rol de aplicación como secreto. Se incluyen explícitamente las herramientas de compilación del frontend aunque NODE_ENV sea production. `render.yaml` contiene esos valores excepto el secreto.
 5. No ejecutar seed en cada despliegue. La plantilla tampoco ejecuta migraciones con el rol de aplicación: aplicarlas antes de publicar cada versión que cambie esquema.
 6. Comprobar HTTPS, salud, inicio de sesión de los tres roles, una venta y su recibo, persistencia después de un reinicio y acceso desde otro equipo. Compartir con el profesor el enlace y las cuentas de demostración por un canal del grupo.
+
+### Sedes adicionales y stock inicial
+
+`backend/scripts/stock-inicial.mjs` agrega las sedes Sur (`s3`) y Este (`s4`), el catálogo base de 24 productos y una entrada «Stock inicial» en cada existencia vacía y sin movimientos. Solo añade: no modifica sedes, productos ni existencias con historial, y repetirlo no duplica datos. Se ejecuta con la conexión del propietario:
+
+```powershell
+node --env-file=RUTA_PRIVADA backend/scripts/stock-inicial.mjs
+```
+
+Ya se aplicó en la base de Neon el 14 de diciembre de 2026: 4 sedes, 24 productos y 96 existencias con stock. Los usuarios sembrados siguen asignados a Sede Centro.
 
 El primer acceso al servicio gratuito puede requerir esperar su arranque. La base de desarrollo local no se comparte automáticamente con la nube. No copiar los datos falsos de localStorage.
 

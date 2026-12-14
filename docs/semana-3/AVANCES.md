@@ -8,7 +8,7 @@ La interfaz utiliza la API HTTP y PostgreSQL. El navegador mantiene una copia te
 
 Se integraron acceso, usuarios, sedes, productos, disponibilidad, precios, clientes, inventario, mínimos, caja, recibos y reportes. Se conserva el diseño general del prototipo y sus tres roles.
 
-**La publicación en Internet está preparada, pero no realizada.** El grupo está decidiendo el alojamiento y aún no están disponibles las cuentas del servicio. No hay enlace público de esta entrega ni una validación en Render/Neon. Esto sigue pendiente para completar la entrega pública solicitada.
+**Publicada en Render con PostgreSQL en Neon:** https://superpos-5oxh.onrender.com. El 14 de diciembre de 2026 `/health` confirmó la conexión con la base, y se cargaron las sedes Sur y Este con el stock inicial (ver [instalación](INSTALACION.md#sedes-adicionales-y-stock-inicial)). Pendiente: rol de aplicación separado del propietario y el recorrido completo de comprobación en el alojamiento.
 
 ## Cambios implementados
 

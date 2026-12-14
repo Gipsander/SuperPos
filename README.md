@@ -39,6 +39,7 @@ En un equipo nuevo instalar primero dependencias con npm.cmd ci y npm.cmd ci --p
 | npm.cmd test --prefix backend | API contra una base aislada vacía superpos_test. |
 | npm.cmd run build | Compila la interfaz estática en out/. |
 | npm.cmd start | Sirve la interfaz compilada y API en 3001 o PORT. |
+| npm.cmd run stock-inicial --prefix backend | Agrega sedes Sur y Este, catálogo base y stock inicial; no modifica datos existentes. |
 
 No ejecutar las pruebas de backend sobre la base del equipo. No ejecutar seed sobre una base ya utilizada. Para navegador integrado consultar la guía de pruebas.
 
@@ -59,7 +60,7 @@ No ejecutar las pruebas de backend sobre la base del equipo. No ejecutar seed so
 - backend/src/: autenticación, API, integración, reportes y servidor estático.
 - backend/migrations/: esquema versionado; 002 agrega idempotencia y cursores.
 - tools/: pruebas aisladas y recorridos de navegador.
-- render.yaml: plantilla de publicación; no contiene credenciales ni activa recursos por sí sola.
+- render.yaml: plantilla de publicación; no contiene credenciales ni activa recursos por sí sola. Publicada en https://superpos-5oxh.onrender.com.
 
 ## Antecedentes
 

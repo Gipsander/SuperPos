@@ -16,7 +16,7 @@ Fecha: 5 de diciembre de 2026. Entorno local: Windows, Node 22.19.0, PostgreSQL 
 | Vista móvil | Reportes a 390 × 844 sin desbordamiento horizontal del documento. Tablas tienen desplazamiento dentro de su contenedor. |
 | Migración 002 en base de desarrollo | Aplicada sin borrar ni sembrar datos. |
 | GitHub Actions de semana 3 | Workflow ampliado; ejecución remota pendiente de subir los cambios. |
-| Render/Neon | Pendiente: no hay despliegue ni cuentas configuradas en esta entrega. |
+| Render/Neon | Desplegado en https://superpos-5oxh.onrender.com. 14 de diciembre de 2026: `/health` con base conectada. Pendiente recorrido de roles, venta y persistencia en el alojamiento. |
 
 ## Matriz funcional
 
