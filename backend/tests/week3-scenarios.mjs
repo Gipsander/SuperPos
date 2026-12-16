@@ -252,6 +252,13 @@ export async function week3(t, call, pool, admin) {
         "INSERT INTO venta SELECT 'W3V-'||n,sede_id,cliente_cedula,fecha,total,metodo,cliente_copia,cajero_nombre,cajero_username,recibido,tasa FROM venta CROSS JOIN generate_series(1,205) n WHERE sede_id=$1",
         [sede],
       );
+      const { rows: [other] } = await pool.query(
+        `INSERT INTO venta_item
+         SELECT 'W3V-1',1,codigo,nombre,unidad_medida,10,0.10
+         FROM producto WHERE codigo <> $1 ORDER BY codigo LIMIT 1
+         RETURNING producto_codigo`,
+        [product.codigo],
+      );
       const day = (
         await pool.query(
           "SELECT to_char(now() AT TIME ZONE 'America/Caracas','YYYY-MM-DD') dia",
@@ -265,6 +272,9 @@ export async function week3(t, call, pool, admin) {
       );
       assert.equal(r.status, 200);
       assert.equal(r.body.resumen.ventas, "206");
+      assert.equal(r.body.productos[0].codigo, product.codigo);
+      assert.equal(r.body.productosPorUnidades[0].codigo, other.producto_codigo);
+      assert.equal(Number(r.body.productosPorUnidades[0].cantidad), 10);
       assert.equal(Number(r.body.resumen.usd), 412);
       assert.equal(Number(r.body.cajeros[0].usd), 412);
       assert.equal(Number(r.body.sedes[0].usd), 412);

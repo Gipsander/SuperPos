@@ -45,12 +45,14 @@ interface Report {
     cantidad: string;
     usd: string;
   }[];
+  productosPorUnidades: Report['productos'];
   ultimas: Venta[];
 }
 export function Dashboard({ user }: { user: User }) {
   const state = useStore();
   const [sede, setSede] = useState('');
   const [modo, setModo] = useState('semana');
+  const [porUnidades, setPorUnidades] = useState(true);
   const [fecha, setFecha] = useState(claveDia());
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState('');
@@ -227,14 +229,23 @@ export function Dashboard({ user }: { user: User }) {
                 ariaLabel="Ingresos por sede del periodo"
               />
             </Box>
-            <Box title="Productos más vendidos por ingresos">
+            <Box title="Productos más vendidos">
+              <label className="mb-4 flex items-center gap-3 text-sm">
+                <span className="shrink-0">Ordenar por</span>
+                <Select
+                  value={porUnidades ? 'unidades' : 'ingresos'}
+                  onChange={(e) => setPorUnidades(e.target.value === 'unidades')}
+                >
+                  <option value="unidades">Unidades vendidas</option>
+                  <option value="ingresos">Ingresos (USD)</option>
+                </Select>
+              </label>
               <BarChart
                 horizontal
-                data={report.productos
-                  .slice(0, 8)
-                  .map((p) => ({ label: p.nombre, value: Number(p.usd) }))}
-                format={money}
-                ariaLabel="Productos por ingresos"
+                data={(porUnidades ? report.productosPorUnidades : report.productos.slice(0, 8))
+                  .map((p) => ({ label: p.nombre, value: Number(porUnidades ? p.cantidad : p.usd) }))}
+                format={porUnidades ? num : money}
+                ariaLabel={porUnidades ? 'Productos por unidades vendidas' : 'Productos por ingresos'}
               />
             </Box>
           </div>

@@ -244,11 +244,23 @@ export async function report(c, u, q) {
     `SELECT sede_id,sum(total) AS usd,sum(total*tasa) AS bs FROM venta ${filter} GROUP BY sede_id ORDER BY usd DESC`,
     args,
   );
-  const productos = await rows(
+  const rankings = await rows(
     c,
-    `SELECT i.producto_codigo AS codigo,max(i.nombre) AS nombre,sum(i.cantidad) AS cantidad,sum(round(i.precio*i.cantidad,2)) AS usd FROM venta_item i JOIN (SELECT id FROM venta ${filter}) v ON v.id=i.venta_id GROUP BY i.producto_codigo ORDER BY usd DESC LIMIT 20`,
+    `WITH totales AS (
+       SELECT i.producto_codigo AS codigo, max(i.nombre) AS nombre,
+              sum(i.cantidad) AS cantidad, sum(round(i.precio*i.cantidad,2)) AS usd
+       FROM venta_item i JOIN (SELECT id FROM venta ${filter}) v ON v.id=i.venta_id
+       GROUP BY i.producto_codigo
+     )
+     (SELECT 'ingresos' AS criterio, usd AS valor, * FROM totales ORDER BY usd DESC, codigo LIMIT 20)
+     UNION ALL
+     (SELECT 'unidades' AS criterio, cantidad AS valor, * FROM totales ORDER BY cantidad DESC, codigo LIMIT 8)
+     ORDER BY criterio, valor DESC, codigo`,
     args,
   );
+  const ranking = (tipo) => rankings
+    .filter((p) => p.criterio === tipo)
+    .map(({ criterio, valor, ...p }) => p);
   const ultimas = await rows(
     c,
     `SELECT * FROM venta ${filter} ORDER BY fecha DESC,id DESC LIMIT 8`,
@@ -259,7 +271,8 @@ export async function report(c, u, q) {
     serie,
     cajeros,
     sedes,
-    productos,
+    productos: ranking("ingresos"),
+    productosPorUnidades: ranking("unidades"),
     ultimas: ultimas.map(saleView),
   };
 }

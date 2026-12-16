@@ -4,7 +4,7 @@ Semana 3: interfaz Next.js/React conectada a una API Node.js y PostgreSQL. Los d
 
 ## Estado de la entrega
 
-Integración local implementada y probada el 5 de diciembre de 2026. La publicación en Internet está preparada, pero pendiente de la decisión del grupo y sus cuentas de alojamiento. No hay enlace público nuevo todavía.
+[Abrir SuperPOS](https://superpos-5oxh.onrender.com). La aplicación web y la API están alojadas en Render y utilizan PostgreSQL en Neon. El [estado del servicio](https://superpos-5oxh.onrender.com/health) permite comprobar la conexión con la base de datos.
 
 ## Arrancar en este equipo
 
@@ -24,7 +24,7 @@ En un equipo nuevo instalar primero dependencias con npm.cmd ci y npm.cmd ci --p
 | Documento | Contenido |
 |---|---|
 | [Avances de semana 3](docs/semana-3/AVANCES.md) | Qué se desarrolló, optimizaciones y pendientes. |
-| [Instalación y publicación](docs/semana-3/INSTALACION.md) | Ejecución local, producción y preparación de Render/Neon. |
+| [Instalación y publicación](docs/semana-3/INSTALACION.md) | Ejecución local y configuración de Render y Neon. |
 | [Reglas de integración](docs/semana-3/REGLAS.md) | Sesiones, permisos, reintentos de venta, fechas, API y decisiones D33–D43. |
 | [Pruebas y correcciones](docs/semana-3/PRUEBAS.md) | Resultados observados, matriz por funcionalidad, reproducción y límites. |
 
@@ -46,6 +46,7 @@ No ejecutar las pruebas de backend sobre la base del equipo. No ejecutar seed so
 ## Uso y reglas principales
 
 - Administrador: usuarios, sedes, productos, precios, clientes, inventario y reportes; no caja.
+- En **Reportes → Productos más vendidos**, el administrador puede ver los ocho primeros productos por unidades vendidas o por ingresos en USD. Ambos rankings respetan la sede y el período seleccionados.
 - Inventario: existencias, entradas y mínimos de su sede; catálogo de consulta.
 - Cajero: identifica cliente, agrega productos, cobra y consulta recibos de su sede.
 - La sesión permanece en memoria: recargar vuelve al acceso. PostgreSQL conserva las operaciones.
@@ -60,7 +61,7 @@ No ejecutar las pruebas de backend sobre la base del equipo. No ejecutar seed so
 - backend/src/: autenticación, API, integración, reportes y servidor estático.
 - backend/migrations/: esquema versionado; 002 agrega idempotencia y cursores.
 - tools/: pruebas aisladas y recorridos de navegador.
-- render.yaml: plantilla de publicación; no contiene credenciales ni activa recursos por sí sola. Publicada en https://superpos-5oxh.onrender.com.
+- render.yaml: plantilla de publicación en Render sin credenciales.
 
 ## Antecedentes
 

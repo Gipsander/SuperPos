@@ -315,6 +315,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       .getByRole("heading", { name: "Ingresos del periodo", exact: true })
       .waitFor();
     await admin.getByRole("button", { name: "Ver recibo" }).first().waitFor();
+    const ranking = admin.getByRole("combobox", { name: "Ordenar por" });
+    await admin.getByRole("img", { name: "Productos por unidades vendidas" }).waitFor();
+    await ranking.selectOption("ingresos");
+    await admin.getByRole("img", { name: "Productos por ingresos" }).waitFor();
+    await ranking.selectOption("unidades");
+    await admin.getByRole("img", { name: "Productos por unidades vendidas" }).waitFor();
     await admin.screenshot({
       path: "test-results/week3/reportes.png",
       fullPage: true,
